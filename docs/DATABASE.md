@@ -150,7 +150,7 @@ Stores stamp data including images and protocol information.
 | `locked` | TINYINT(1) | Whether the asset is locked |
 | `stamp_base64` | MEDIUMTEXT | Base64-encoded stamp data |
 | `stamp_mimetype` | VARCHAR(24) | MIME type |
-| `stamp_url` | VARCHAR(106) | URL to the stamp image |
+| `stamp_url` | VARCHAR(128) | URL to the stamp image |
 | `supply` | BIGINT UNSIGNED | Token supply |
 | `block_time` | DATETIME | Creation timestamp |
 | `tx_hash` | VARCHAR(64) | Transaction hash (Foreign Key) |
