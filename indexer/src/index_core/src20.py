@@ -484,11 +484,6 @@ class Src20Processor:
         self.tick_value = self.src20_dict.get("tick")
 
         if not validator.is_valid:
-            if self.lock:
-                with self.lock:
-                    self.processed_src20_in_block.append(self.src20_dict)
-            else:
-                self.processed_src20_in_block.append(self.src20_dict)
             logger.debug(f"Invalid {self.tick_value} SRC20: {self.src20_dict['status']}")
             self.is_valid = False
             return
