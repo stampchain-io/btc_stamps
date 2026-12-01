@@ -802,6 +802,8 @@ def get_running_user_balances(db, tick, tick_hash, addresses, src20_processed_in
                         and "total_balance_creator" in prior_tx
                     ):
                         total_balance = prior_tx["total_balance_creator"]
+                        if prior_tx.get("destination") == address and prior_tx.get("amt") is not None:
+                            total_balance = D(total_balance) + D(str(prior_tx["amt"]))
                         logger.debug(f"Found creator balance for {address}: {total_balance}")
 
                     # Check destination balance
@@ -818,7 +820,6 @@ def get_running_user_balances(db, tick, tick_hash, addresses, src20_processed_in
                         logger.debug(f"Adding balance for {address}: {total_balance}")
                         balances.append(BalanceCurrent(tick, address, total_balance, locked_amt))
                         addresses_to_process.remove(address)
-                        break
 
         except Exception as e:
             logger.error(f"Error processing in-block transactions: {e}")
