@@ -469,6 +469,23 @@ CP_BMN_FEAT_BLOCK_START: int = 815130  # BMN audio file support
 CP_P2WSH_FEAT_BLOCK_START: int = 833000  # OLGA / P2WSH transactions enabled on stamps
 CP_SUBASSET_FEAT_BLOCK_START: int = 866000  # Subasset no longer require XCP fees
 
+
+def _optional_block_height(name: str) -> Optional[int]:
+    """Read an optional non-negative block height from the environment."""
+    raw = os.environ.get(name, "").strip()
+    if raw == "":
+        return None
+    if not raw.isdigit():
+        raise ValueError(f"{name} must be a non-negative integer block height, got {raw!r}")
+    return int(raw)
+
+
+# From this block on, a stamp that the rules above would mark cursed is numbered
+# as a regular stamp instead (positive sequence, is_btc_stamp=True, is_cursed=False).
+# Unset on Bitcoin: Bitcoin Stamps numbering is consensus and must not change.
+# Set on a fork that numbers every stamp positively (ECX: its fork block).
+NO_CURSED_FROM_BLOCK: Optional[int] = _optional_block_height("NO_CURSED_FROM_BLOCK")
+
 # Consensus changes
 STRIP_WHITESPACE: int = 797200
 STOP_BASE64_REPAIR: int = 784550

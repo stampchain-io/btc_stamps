@@ -21,6 +21,7 @@ from config import (
     CP_SUBASSET_FEAT_BLOCK_START,
     DOMAINNAME,
     INVALID_BTC_STAMP_SUFFIX,
+    NO_CURSED_FROM_BLOCK,
     STRIP_WHITESPACE,
     SUPPORTED_SUB_PROTOCOLS,
 )
@@ -119,6 +120,7 @@ class StampData:
     pval_src20: Optional[bool] = None
     pval_src101: Optional[bool] = None
     is_posh: Optional[bool] = False
+    promoted_from_cursed: bool = False  # would be cursed, numbered as a stamp (NO_CURSED_FROM_BLOCK)
     fee_rate_sat_vb: Optional[float] = None  # Fee rate in satoshis per virtual byte
     precomputed_collections: ClassVar[List[Dict]] = []
     collection_name: Optional[str] = None
@@ -654,6 +656,19 @@ class StampData:
         else:
             self.process_cursed_with_other_conditions(cpid_starts_with_A, ident_known)
 
+        self.promote_cursed_if_disabled()
+
+    def promote_cursed_if_disabled(self):
+        """Number a would-be cursed stamp as a regular stamp when cursing is off.
+
+        Applies only from NO_CURSED_FROM_BLOCK (unset on Bitcoin). is_posh is left
+        as classified, so named assets keep their POSH label.
+        """
+        if self.is_cursed and NO_CURSED_FROM_BLOCK is not None and self.block_index >= NO_CURSED_FROM_BLOCK:
+            self.is_cursed = False
+            self.is_btc_stamp = True
+            self.promoted_from_cursed = True
+
     def src20_pre_validation(self, db):
         self.src20_dict = check_format(self.decoded_base64, self.tx_hash, self.block_index)
         if self.src20_dict is not None:
@@ -796,7 +811,7 @@ class StampData:
 
         # Dual processing for cursed stamps: Try enhanced detection for better display
         # This happens AFTER stamp classification, so it's consensus-safe
-        if self.is_cursed and hasattr(self, "_consensus_file_suffix"):
+        if (self.is_cursed or self.promoted_from_cursed) and hasattr(self, "_consensus_file_suffix"):
             # Only try enhanced detection if we had a potentially compressed file
             if self._consensus_mimetype in [
                 "text/plain",
