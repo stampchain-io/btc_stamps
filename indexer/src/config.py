@@ -253,6 +253,13 @@ except Exception:
 # StampScan API configuration
 STAMPSCAN_BASE_URL = os.environ.get("STAMPSCAN_BASE_URL", "https://api.stampscan.xyz")
 
+# Master switch for every outside StampScan call: the per-block SRC-20 ledger-hash
+# cross-check (and the background validator that retries it) and the StampScan
+# market-data prices. On by default. Set ENABLE_STAMPSCAN=false when the service
+# is unreachable or does not cover this chain (ECX). The checks only observe and
+# alert, so turning them off never changes what is indexed or hashed.
+ENABLE_STAMPSCAN = os.environ.get("ENABLE_STAMPSCAN", "true").strip().lower() not in ("false", "0", "no", "off")
+
 # Kucoin API configuration. Default off: KuCoin delisted the SRC20 trading
 # pairs (STAMP-USDT, KEVIN-USDT) so live calls return "Unsupported trading
 # pair" and only pollute source_data with all-None entries. Set

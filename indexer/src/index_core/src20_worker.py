@@ -678,8 +678,10 @@ class SRC20Worker:
             tick: SRC-20 token ticker
 
         Returns:
-            Dictionary with market data or None if failed
+            Dictionary with market data or None if failed or ENABLE_STAMPSCAN is off
         """
+        if not config.ENABLE_STAMPSCAN:
+            return None
         tracker = create_reliability_tracker("stampscan", "src20", tick)
         tracker.start_tracking()
 
@@ -1335,8 +1337,10 @@ class SRC20Worker:
         Fetch all market data from StampScan API in one call.
 
         Returns:
-            List of token data dictionaries
+            List of token data dictionaries (empty when ENABLE_STAMPSCAN is off)
         """
+        if not config.ENABLE_STAMPSCAN:
+            return []
         try:
             # Use cached data if available
             current_time = time.time()

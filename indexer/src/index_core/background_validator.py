@@ -3,6 +3,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
+import config
 from index_core.src20 import LedgerFetchStatus, fetch_api_ledger_data
 from index_core.validation_queue import ValidationQueueManager
 
@@ -79,10 +80,12 @@ class BackgroundValidator:
         Stampscan availability is now determined per-request via the
         ``LedgerFetchStatus`` returned by ``fetch_api_ledger_data``; the
         legacy ``config.FORCE``-as-API-state signal has been removed.
-        Validation is always permitted at the queue level — individual
-        fetches deferred when stampscan can't authoritatively answer.
+        Validation is permitted at the queue level unless ``config.ENABLE_STAMPSCAN``
+        is off; individual fetches are deferred when stampscan can't
+        authoritatively answer. With the switch off, rows already queued are
+        left alone, not dropped.
         """
-        return True
+        return config.ENABLE_STAMPSCAN
 
     def _process_validations(self, pending_validations):
         """Process a batch of pending validations.
