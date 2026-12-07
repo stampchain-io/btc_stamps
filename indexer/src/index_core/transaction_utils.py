@@ -24,6 +24,7 @@ import index_core.arc4 as arc4
 import index_core.script as script
 import index_core.util as util
 from index_core.backend import Backend
+from index_core.cip33 import decode_cip33_file
 from index_core.exceptions import BTCOnlyError, DecodeError
 from index_core.fetch_utils import find_issuance_by_tx_hash
 
@@ -513,8 +514,7 @@ def get_tx_info(tx_hex, block_index=None, db=None, stamp_issuance=None):
             # Process CP encoded stamp issuance P2WSH transactions
             if pubkeys_compiled and vout_info.is_olga:
                 chunk = b"".join(pubkeys_compiled)
-                pubkey_len = int.from_bytes(chunk[:2], byteorder="big")
-                p2wsh_data = chunk[2 : 2 + pubkey_len]
+                p2wsh_data = decode_cip33_file(chunk)
             else:
                 p2wsh_data = None
             return TransactionInfo(
