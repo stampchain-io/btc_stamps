@@ -485,6 +485,10 @@ def _optional_block_height(name: str) -> Optional[int]:
 # Unset on Bitcoin: Bitcoin Stamps numbering is consensus and must not change.
 # Set on a fork that numbers every stamp positively (ECX: its fork block).
 NO_CURSED_FROM_BLOCK: Optional[int] = _optional_block_height("NO_CURSED_FROM_BLOCK")
+if NO_CURSED_FROM_BLOCK is not None and NO_CURSED_FROM_BLOCK < CP_SUBASSET_FEAT_BLOCK_START:
+    # Below this height named assets are re-keyed to their asset_longname, which the
+    # reparse validator does not reproduce for promoted stamps. No fork predates it.
+    raise ValueError(f"NO_CURSED_FROM_BLOCK must be at least {CP_SUBASSET_FEAT_BLOCK_START}, got {NO_CURSED_FROM_BLOCK}")
 
 # Consensus changes
 STRIP_WHITESPACE: int = 797200
