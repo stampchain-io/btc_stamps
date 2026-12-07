@@ -73,8 +73,8 @@ class KuCoinIntegrationTest(unittest.TestCase):
             best_bid = float(ticker_data["bestBid"])
             best_ask = float(ticker_data["bestAsk"])
 
-            self.assertGreater(best_bid, 50000)  # Reasonable BTC price lower bound
-            self.assertLess(best_bid, 200000)  # Reasonable BTC price upper bound
+            self.assertGreater(best_bid, 1000)  # catches a wrong unit, not a market move
+            self.assertLess(best_bid, 10_000_000)
             self.assertGreater(best_ask, best_bid)  # Ask should be higher than bid
 
             logger.info(f"✅ BTC/USDT ticker: Bid={best_bid}, Ask={best_ask}")
@@ -168,7 +168,7 @@ class KuCoinIntegrationTest(unittest.TestCase):
             volume_btc = volume_usdt / btc_rate
 
             # Validate conversion
-            self.assertGreater(btc_rate, 50000)
+            self.assertGreater(btc_rate, 1000)
             self.assertGreaterEqual(volume_usdt, 0)
             self.assertGreaterEqual(volume_btc, 0)
             self.assertLess(volume_btc, volume_usdt)  # BTC volume should be much smaller
