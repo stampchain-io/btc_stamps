@@ -62,7 +62,7 @@ class TestSRC20WorkerIntegration(unittest.TestCase):
             self.assertIsNotNone(rate)
             self.assertIsInstance(rate, float)
             self.assertGreater(rate, 100000)  # Reasonable BTC price
-            self.assertLess(rate, 200000)  # Reasonable upper bound
+            self.assertLess(rate, 10_000_000)
 
             # Verify API was called correctly
             mock_api.assert_called_once_with("/api/v1/market/orderbook/level1", {"symbol": "BTC-USDT"})
@@ -327,8 +327,8 @@ class TestSRC20WorkerLiveIntegration(unittest.TestCase):
 
         if rate is not None:  # Only test if API is accessible
             self.assertIsInstance(rate, float)
-            self.assertGreater(rate, 50000)  # Reasonable lower bound
-            self.assertLess(rate, 200000)  # Reasonable upper bound
+            self.assertGreater(rate, 1000)  # catches a wrong unit, not a market move
+            self.assertLess(rate, 10_000_000)
 
     @pytest.mark.integration
     def test_live_stamp_data_fetch(self):

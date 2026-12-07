@@ -199,7 +199,7 @@ class TestSRC20WorkerLiveIntegrationMigrated:
 
         if rate is not None:  # Only test if API is accessible
             assert isinstance(rate, float)
-            assert 50000 < rate < 200000  # Reasonable BTC price bounds
+            assert 1000 < rate < 10_000_000  # catches a wrong unit, not a market move
 
     @pytest.mark.integration
     def test_live_stamp_data_fetch(self, src20_worker, expected_market_data_fields):
