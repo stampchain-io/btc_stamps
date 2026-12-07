@@ -319,6 +319,7 @@ class InMemoryBlockProcessor:
                 stamp_data.process_all_stamps(ident_known, cpid_starts_with_A)
             else:
                 stamp_data.process_cursed_with_other_conditions(cpid_starts_with_A, ident_known)
+            stamp_data.promote_cursed_if_disabled()
 
             src_data = stamp_data.src_data if stamp_data.src_data is not None else ""
             return (bool(stamp_data.is_btc_stamp), src_data, stamp_data.cpid)
