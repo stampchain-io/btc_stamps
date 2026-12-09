@@ -1382,7 +1382,11 @@ def enqueue_src20_ledger_validation(block_index: int, ledger_hash: str, valid_sr
     ledger-hash comparison, and the same ``ops_alerter`` critical alert on a real
     mismatch -- just off the hot path. Never raises: a queue failure must not stop the
     indexer (``_enqueue_for_background_validation`` already swallows and logs).
+
+    Does nothing when ``config.ENABLE_STAMPSCAN`` is off.
     """
+    if not config.ENABLE_STAMPSCAN:
+        return
     _enqueue_for_background_validation(block_index, ledger_hash, valid_src20_str, "async_critical_path")
 
 
@@ -1429,7 +1433,12 @@ def validate_src20_ledger_hash(block_index: int, ledger_hash: str, valid_src20_s
         ``False`` ONLY when stampscan returned data for the exact requested
         block AND the hashes differ — a real consensus divergence. The caller
         is expected to alert (ops_alerter) and continue indexing (no crash).
+
+    With ``config.ENABLE_STAMPSCAN`` off it returns ``True`` without a request
+    and without queueing the block.
     """
+    if not config.ENABLE_STAMPSCAN:
+        return True
     try:
         logger.debug(f"\n{'=' * 50}")
         logger.debug(f"Validating ledger hash for block {block_index}")

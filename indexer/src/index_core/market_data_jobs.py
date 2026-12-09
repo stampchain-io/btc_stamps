@@ -514,7 +514,7 @@ class MarketDataJobScheduler:
 
                     stampscan_token_set = set(stampscan_lookup.keys())
                     logger.debug(f"StampScan: Retrieved {len(stampscan_token_set)} tokens")
-                else:
+                elif config.ENABLE_STAMPSCAN:
                     logger.warning("StampScan: No data retrieved")
 
                 # Now process ALL tokens with multi-source aggregation
