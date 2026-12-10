@@ -21,6 +21,9 @@ jobs:
       TESTING: '1'
       USE_TEST_DB: '1'
       MOCK_DB: '1'
+      # Shared public Counterparty API: CI runs several jobs at once, so each
+      # job asks for less than the indexer's default 5 req/s.
+      CP_PUBLIC_API_LIMIT: '2'
     steps:
       - uses: actions/checkout@v5
       - name: Set up Python
@@ -111,6 +114,9 @@ jobs:
       TESTING: '1'
       USE_TEST_DB: '1'
       MOCK_DB: '1'
+      # Shared public Counterparty API: CI runs several jobs at once, so each
+      # job asks for less than the indexer's default 5 req/s.
+      CP_PUBLIC_API_LIMIT: '2'
     steps:
       - uses: actions/checkout@v5
       - name: Set up Python
