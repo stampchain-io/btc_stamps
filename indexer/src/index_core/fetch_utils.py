@@ -21,6 +21,8 @@ from index_core.node_health import (
 
 from .cache_utils import cache_manager, cached_api_call
 from .circuit_breaker import endpoint_circuit_breakers
+from .cp_backoff import backoff_seconds_for
+from .cp_backoff import parse_retry_after as _parse_retry_after  # noqa: F401  (kept for existing callers/tests)
 
 logger = logging.getLogger(__name__)
 
@@ -144,28 +146,6 @@ def get_rate_limiter_for_url(url: str) -> RateLimiter:
             _rate_limiters[key] = limiter
             logger.info(f"fetch_utils: rate limiter '{key}' initialized at {rps} req/s")
     return limiter
-
-
-def _parse_retry_after(value) -> float:
-    """Parse a Retry-After header value into seconds. Accepts integer
-    seconds or HTTP-date format; returns 60s default on failure."""
-    if not value:
-        return 60.0
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        pass
-    try:
-        # HTTP-date format (RFC 7231). Compute delta from now.
-        import datetime
-        from email.utils import parsedate_to_datetime
-
-        target = parsedate_to_datetime(value)
-        now = datetime.datetime.now(target.tzinfo) if target.tzinfo else datetime.datetime.utcnow()
-        delta = (target - now).total_seconds()
-        return max(1.0, delta)
-    except Exception:
-        return 60.0
 
 
 #########################################################################
@@ -695,11 +675,12 @@ async def fetch_xcp_async(
                                 error_preview = error_text[:200] if error_text else ""
 
                                 # Verbose logging for all non-200 responses to help with debugging
-                                if response.status == 429:
-                                    retry_after = _parse_retry_after(response.headers.get("Retry-After"))
+                                retry_after = backoff_seconds_for(response.status, response.headers, error_text)
+                                if retry_after is not None:
+                                    # 429, or a 503 that says how long to wait: pause every CP request
                                     logger.warning(
-                                        f"⏳ Node {node['name']} returned 429 (Too Many Requests) for {endpoint}; "
-                                        f"backing off {retry_after:.0f}s"
+                                        f"⏳ Node {node['name']} returned {response.status} for {endpoint}; "
+                                        f"backing off {retry_after:.0f}s: {error_preview}"
                                     )
                                     set_rate_limit_backoff(retry_after)
                                 elif response.status == 503:
@@ -899,9 +880,12 @@ def fetch_xcp(
             else:
                 # Truncate to avoid dumping raw HTML error pages into logs
                 error_body = response.text[:200] if response.text else ""
-                if response.status_code == 429:
-                    retry_after = _parse_retry_after(response.headers.get("Retry-After"))
-                    logger.warning(f"⏳ Node {node['name']} returned 429 (Too Many Requests); backing off {retry_after:.0f}s")
+                retry_after = backoff_seconds_for(response.status_code, response.headers, response.text)
+                if retry_after is not None:
+                    # 429, or a 503 that says how long to wait: pause every CP request
+                    logger.warning(
+                        f"⏳ Node {node['name']} returned {response.status_code}; backing off {retry_after:.0f}s: {error_body}"
+                    )
                     set_rate_limit_backoff(retry_after)
                 else:
                     logger.warning(f"Error response from {node['name']}: HTTP {response.status_code}: {error_body}")
@@ -928,8 +912,6 @@ def fetch_xcp(
     # This prevents the 30-second delay before fallback mode detection
     logger.warning("🚨 ALL NODES FAILED - triggering immediate health update")
     try:
-        from index_core.node_health import update_healthy_nodes
-
         update_healthy_nodes()
         logger.info("Emergency health update completed after total node failure")
     except Exception as e:

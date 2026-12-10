@@ -165,6 +165,10 @@ jobs:
 
       - name: Tier 3 — subprocess reparse over curated baseline
         working-directory: ./indexer
+        env:
+          # Three matrix legs hit the shared public Counterparty API at once,
+          # so each asks for less than the indexer's default 5 req/s.
+          CP_PUBLIC_API_LIMIT: '2'
         run: |
           poetry run python ci/ci_reparse_subprocess.py \
             --baseline snapshots/ci_consensus_hashes.json \
