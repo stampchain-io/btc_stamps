@@ -117,6 +117,41 @@ MAX_CONSENSUS_RETRIES = int(os.environ.get("MAX_CONSENSUS_RETRIES", "3"))  # Max
 # Market Data Configuration
 ENABLE_MARKET_DATA_SCHEDULER = os.getenv("ENABLE_MARKET_DATA_SCHEDULER", "false").lower() == "true"
 
+MARKET_DATA_JOB_NAMES = ("stamp", "src20", "collection")
+
+
+def parse_market_data_jobs(raw: Optional[str]) -> frozenset:
+    """Which scheduler jobs run. Unset or blank means all of them.
+
+    A comma-separated list of names from MARKET_DATA_JOB_NAMES. An unknown name
+    raises, so a typo stops start-up instead of silently disabling a job.
+    """
+    if raw is None or not raw.strip():
+        return frozenset(MARKET_DATA_JOB_NAMES)
+    names = {part.strip().lower() for part in raw.split(",") if part.strip()}
+    unknown = sorted(names - set(MARKET_DATA_JOB_NAMES))
+    if unknown:
+        raise ValueError(f"MARKET_DATA_JOBS has unknown job(s) {unknown}; allowed: {', '.join(MARKET_DATA_JOB_NAMES)}")
+    return frozenset(names)
+
+
+def parse_stamp_min_block(raw: Optional[str]) -> int:
+    """Lowest block_index the stamp job selects. Unset or blank means 0 (every stamp)."""
+    if raw is None or not raw.strip():
+        return 0
+    value = int(raw.strip())
+    if value < 0:
+        raise ValueError(f"MARKET_DATA_STAMP_MIN_BLOCK must be >= 0, got {value}")
+    return value
+
+
+# Restrict the scheduler to some jobs, e.g. "stamp" on a chain where the SRC-20
+# exchange prices do not apply. Unset: every job runs, as before.
+MARKET_DATA_JOBS = parse_market_data_jobs(os.getenv("MARKET_DATA_JOBS"))
+# Only stamps created at or after this block get market data and holder rows.
+# Unset: every stamp, as before.
+MARKET_DATA_STAMP_MIN_BLOCK = parse_stamp_min_block(os.getenv("MARKET_DATA_STAMP_MIN_BLOCK"))
+
 # Single source of truth for the sales-history catchup toggle. Both the sales
 # history processor and the market-data job scheduler read this value so their
 # behavior can never diverge. Public-safe default: disabled (prod sets it

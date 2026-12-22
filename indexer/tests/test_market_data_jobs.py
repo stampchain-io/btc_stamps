@@ -206,6 +206,7 @@ class TestMarketDataJobScheduler:
             mock_activity_calc.assert_called_once_with(
                 self.mock_db,
                 limit=500,  # STAMP_SELECTION_LIMIT (reduced for production)
+                min_block=0,  # MARKET_DATA_STAMP_MIN_BLOCK unset
             )
 
             # Verify result is returned correctly (should extract just the CPIDs)
@@ -332,6 +333,7 @@ class TestMarketDataJobScheduler:
                         mock_activity_calc.assert_called_once_with(
                             self.mock_db,
                             limit=500,  # STAMP_SELECTION_LIMIT (reduced for production)
+                            min_block=0,  # MARKET_DATA_STAMP_MIN_BLOCK unset
                         )
 
                         # Verify StampWorker was used
