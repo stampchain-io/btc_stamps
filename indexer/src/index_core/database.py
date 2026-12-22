@@ -2560,7 +2560,9 @@ def insert_market_data_source(db: Connection, source_data: Dict[str, Any]) -> No
         raise DatabaseInsertError(f"Failed to insert market data source: {e}")
 
 
-def get_stamps_needing_market_update(db: Connection, update_interval_minutes: int, limit: int) -> List[str]:
+def get_stamps_needing_market_update(
+    db: Connection, update_interval_minutes: int, limit: int, min_block: int = 0
+) -> List[str]:
     """
     Get list of stamp CPIDs that need market data updates.
     Includes stamps with ident='STAMP' or ident='SRC-721'.
@@ -2573,6 +2575,7 @@ def get_stamps_needing_market_update(db: Connection, update_interval_minutes: in
         db: Database connection
         update_interval_minutes: Minutes since last update
         limit: Maximum number of stamps to return
+        min_block: Only stamps with block_index >= min_block (0 = every stamp)
 
     Returns:
         List of CPIDs needing updates
@@ -2586,7 +2589,7 @@ def get_stamps_needing_market_update(db: Connection, update_interval_minutes: in
                 FROM StampTableV4 s
                 LEFT JOIN stamp_market_data smd ON s.cpid = smd.cpid
                 WHERE s.ident IN ('STAMP', 'SRC-721')
-                AND (
+{block_floor}                AND (
                     smd.last_updated IS NULL
                     OR smd.last_updated < DATE_SUB(NOW(), INTERVAL %s MINUTE)
                 )
@@ -2594,7 +2597,10 @@ def get_stamps_needing_market_update(db: Connection, update_interval_minutes: in
                 LIMIT %s
             """  # nosec
 
-            cursor.execute(query, (update_interval_minutes, limit))
+            block_floor = "                AND s.block_index >= %s\n" if min_block > 0 else ""
+            floor_params = (min_block,) if min_block > 0 else ()
+            query = query.replace("{block_floor}", block_floor)
+            cursor.execute(query, (*floor_params, update_interval_minutes, limit))
             results = cursor.fetchall()
             return [row[0] for row in results]
 

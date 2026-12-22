@@ -97,7 +97,7 @@ class StampActivityCalculator:
         return minutes_since_update >= interval_minutes
 
     @staticmethod
-    def get_stamps_needing_update(db, limit: int = 1000) -> Dict[str, Tuple[str, ActivityLevel]]:
+    def get_stamps_needing_update(db, limit: int = 1000, min_block: int = 0) -> Dict[str, Tuple[str, ActivityLevel]]:
         """
         Get stamps that need market data updates based on activity levels.
 
@@ -109,6 +109,7 @@ class StampActivityCalculator:
         Args:
             db: Database connection
             limit: Maximum stamps to return
+            min_block: Only stamps with block_index >= min_block (0 = every stamp)
 
         Returns:
             Dict of cpid -> (stamp_id, activity_level)
@@ -119,6 +120,8 @@ class StampActivityCalculator:
             with db.cursor() as cursor:
                 # Phase 1: Active stamps (HOT/WARM/COOL) and never-updated — 80% of limit
                 active_limit = int(limit * 0.8)
+                block_floor = "                AND s.block_index >= %s\n" if min_block > 0 else ""
+                floor_params = (min_block,) if min_block > 0 else ()
                 query_active = """
                 SELECT
                     s.cpid,
@@ -128,7 +131,7 @@ class StampActivityCalculator:
                 FROM StampTableV4 s
                 LEFT JOIN stamp_market_data smd ON s.cpid = smd.cpid
                 WHERE s.ident IN ('STAMP', 'SRC-721')
-                AND (
+{block_floor}                AND (
                     -- Never updated
                     smd.last_updated IS NULL
                     OR
@@ -155,7 +158,8 @@ class StampActivityCalculator:
                 LIMIT %s
                 """
 
-                cursor.execute(query_active, (active_limit,))
+                query_active = query_active.replace("{block_floor}", block_floor)
+                cursor.execute(query_active, (*floor_params, active_limit))
                 for cpid, stamp, level_str, _ in cursor.fetchall():
                     activity_level = ActivityLevel(level_str)
                     results[cpid] = (stamp, activity_level)
@@ -163,6 +167,7 @@ class StampActivityCalculator:
                 # Phase 2: Inactive stamps (DORMANT/COLD) — remaining capacity
                 inactive_limit = limit - len(results)
                 if inactive_limit > 0:
+                    block_floor_inner = "                    AND s.block_index >= %s\n" if min_block > 0 else ""
                     query_inactive = """
                     SELECT
                         s.cpid,
@@ -172,7 +177,7 @@ class StampActivityCalculator:
                     FROM StampTableV4 s
                     LEFT JOIN stamp_market_data smd ON s.cpid = smd.cpid
                     WHERE s.ident IN ('STAMP', 'SRC-721')
-                    AND (
+{block_floor_inner}                    AND (
                         -- DORMANT: Update every 48 hours
                         (smd.activity_level = 'DORMANT' AND
                          smd.last_updated < DATE_SUB(NOW(), INTERVAL 2880 MINUTE))
@@ -185,7 +190,8 @@ class StampActivityCalculator:
                     LIMIT %s
                     """
 
-                    cursor.execute(query_inactive, (inactive_limit,))
+                    query_inactive = query_inactive.replace("{block_floor_inner}", block_floor_inner)
+                    cursor.execute(query_inactive, (*floor_params, inactive_limit))
                     for cpid, stamp, level_str, _ in cursor.fetchall():
                         if cpid not in results:
                             activity_level = ActivityLevel(level_str)

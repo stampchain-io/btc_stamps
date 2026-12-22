@@ -170,17 +170,21 @@ class MarketDataJobScheduler:
 
                 current_time = datetime.now()
 
+                # MARKET_DATA_JOBS limits which jobs run (all of them when unset)
+                enabled_jobs = config.MARKET_DATA_JOBS
+
                 # Check if stamp market data update is due
-                if self._is_job_due("stamp_update", STAMP_UPDATE_INTERVAL, current_time):
+                if "stamp" in enabled_jobs and self._is_job_due("stamp_update", STAMP_UPDATE_INTERVAL, current_time):
                     self._submit_job("stamp_update", self._update_stamp_market_data_job)
 
                 # Check if SRC-20 market data update is due
-                src20_is_due = self._is_job_due("src20_update", SRC20_UPDATE_INTERVAL, current_time)
-                if src20_is_due:
+                if "src20" in enabled_jobs and self._is_job_due("src20_update", SRC20_UPDATE_INTERVAL, current_time):
                     self._submit_job("src20_update", self._update_src20_market_data_job)
 
                 # Check if collection market data update is due
-                if self._is_job_due("collection_update", COLLECTION_UPDATE_INTERVAL, current_time):
+                if "collection" in enabled_jobs and self._is_job_due(
+                    "collection_update", COLLECTION_UPDATE_INTERVAL, current_time
+                ):
                     self._submit_job("collection_update", self._update_collection_market_data_job)
 
                 # TEMPORARILY DISABLED: Holder count catchup causing lock contention
@@ -721,7 +725,9 @@ class MarketDataJobScheduler:
 
         try:
             # Use the activity calculator to get stamps prioritized by activity level
-            stamps_dict = StampActivityCalculator.get_stamps_needing_update(db, limit=STAMP_SELECTION_LIMIT)
+            stamps_dict = StampActivityCalculator.get_stamps_needing_update(
+                db, limit=STAMP_SELECTION_LIMIT, min_block=config.MARKET_DATA_STAMP_MIN_BLOCK
+            )
 
             # Extract just the CPIDs for processing
             cpids = list(stamps_dict.keys())
@@ -751,7 +757,10 @@ class MarketDataJobScheduler:
             from index_core.database import get_stamps_needing_market_update
 
             cpids = get_stamps_needing_market_update(
-                db, update_interval_minutes=STAMP_UPDATE_INTERVAL // 60, limit=STAMP_SELECTION_LIMIT
+                db,
+                update_interval_minutes=STAMP_UPDATE_INTERVAL // 60,
+                limit=STAMP_SELECTION_LIMIT,
+                min_block=config.MARKET_DATA_STAMP_MIN_BLOCK,
             )
 
             logger.info(f"Found {len(cpids)} stamps using legacy logic (fallback)")
